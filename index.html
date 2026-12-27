@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>コンビニ・セルフレジ体験プロトタイプ</title>
+<style>
+  :root {
+    --bg-color: #000000;
+    --panel-bg: #121212;
+    --text-color: #FFFFFF;
+    --accent-yellow: #FFD600;
+    --accent-cyan: #00E5FF;
+    --accent-green: #00E676;
+    --accent-red: #FF5252;
+    --btn-bg: #1E1E1E;
+    --btn-border: #FFFFFF;
+    --btn-focus: #FFD600;
+  }
+
+  body.standard-contrast {
+    --bg-color: #F0F4F8;
+    --panel-bg: #FFFFFF;
+    --text-color: #1A202C;
+    --accent-yellow: #D69E2E;
+    --accent-cyan: #0077B6;
+    --accent-green: #2F855A;
+    --accent-red: #C53030;
+    --btn-bg: #E2E8F0;
+    --btn-border: #2D3748;
+    --btn-focus: #0077B6;
+  }
+
+  * {
+    box-sizing: border-box;
+    touch-action: manipulation;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ヘッダー・ステータスバー */
+  header {
+    background-color: var(--panel-bg);
+    border-bottom: 3px solid var(--accent-yellow);
+    padding: 12px 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  header h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: var(--accent-yellow);
+  }
+
+  .status-info {
+    font-size: 0.95rem;
+    font-weight: bold;
+    color: var(--accent-cyan);
+  }
+
+  /* メインコンテナ */
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    padding: 12px;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  /* ログ / アナウンス表示 */
+  .announce-bar {
+    background-color: var(--panel-bg);
+    border: 2px solid var(--accent-cyan);
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    min-height: 3.2em;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* 画面共通 */
+  .screen {
+    display: none;
+    flex-direction: column;
+    flex: 1;
+    gap: 12px;
+  }
+
+  .screen.active {
+    display: flex;
+  }
+
+  /* 設定・スタート画面 */
+  .setup-card {
+    background-color: var(--panel-bg);
+    border: 2px solid var(--btn-border);
+    border-radius: 12px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 1.05rem;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .setting-row select,
+  .setting-row input[type="range"] {
+    font-size: 1rem;
+    padding: 6px;
+    background: var(--btn-bg);
+    color: var(--text-color);
+    border: 2px solid var(--btn-border);
+    border-radius: 6px;
+  }
+
+  .mode-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 8px;
+  }
+
+  /* セルフレジ・タッチパネル グリッド */
+  .pos-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 12px;
+    flex: 1;
+    min-height: 300px;
+  }
+
+  .pos-grid.three-col {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .pos-btn {
+    background-color: var(--btn-bg);
+    color: var(--text-color);
+    border: 3px solid var(--btn-border);
+    border-radius: 12px;
+    font-size: 1.25rem;
+    font-weight: bold;
+    padding: 16px 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    transition: transform 0.08s ease, background-color 0.1s ease;
+    position: relative;
+  }
+
+  .pos-btn .pos-tag {
+    font-size: 0.85rem;
+    color: var(--accent-yellow);
+    margin-bottom: 6px;
+    border: 1px solid var(--accent-yellow);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .pos-btn .sub-text {
+    font-size: 0.9rem;
+    margin-top: 6px;
+    opacity: 0.9;
+  }
+
+  .pos-btn:focus,
+  .pos-btn.hovered {
+    outline: none;
+    border-color: var(--btn-focus);
+    box-shadow: 0 0 0 4px rgba(255, 214, 0, 0.4);
+    transform: scale(1.02);
+  }
+
+  .pos-btn.primary {
+    border-color: var(--accent-green);
+    color: var(--accent-green);
+  }
+
+  .pos-btn.danger {
+    border-color: var(--accent-red);
+    color: var(--accent-red);
+  }
+
+  .pos-btn.full-width {
+    grid-column: 1 / -1;
+  }
+
+  /* 大きな汎用ボタン */
+  .action-btn {
+    background-color: var(--btn-bg);
+    color: var(--accent-yellow);
+    border: 3px solid var(--accent-yellow);
+    border-radius: 10px;
+    padding: 14px 18px;
+    font-size: 1.15rem;
+    font-weight: bold;
+    cursor: pointer;
+  }
+
+  .action-btn:focus,
+  .action-btn:hover {
+    background-color: var(--accent-yellow);
+    color: #000000;
+  }
+
+  /* レスポンシブ */
+  @media (min-width: 768px) {
+    .pos-grid.three-col {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    .pos-btn {
+      font-size: 1.4rem;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏪 コンビニ・セルフレジ体験</h1>
+  <div class="status-info" id="headerStatus">設定画面</div>
+</header>
+
+<main>
+  <!-- 音声・画面案内バー -->
+  <div class="announce-bar" id="announceBar" role="status" aria-live="polite">
+    設定を選んで「探索モード」または「実践モード」を開始してください。
+  </div>
+
+  <!-- スタート・設定画面 -->
+  <section id="screen-start" class="screen active" aria-label="設定とモード選択">
+    <div class="setup-card">
+      <div class="setting-row">
+        <label for="toggleSpeech">音声読み上げ（Web Speech）</label>
+        <input type="checkbox" id="toggleSpeech" checked style="width:24px;height:24px;">
+      </div>
+      <div class="setting-row">
+        <label for="speechRate">話速（<span id="rateVal">1.1</span>倍）</label>
+        <input type="range" id="speechRate" min="0.7" max="1.6" step="0.1" value="1.1">
+      </div>
+      <div class="setting-row">
+        <label for="toggleSound">効果音（Web Audio）</label>
+        <input type="checkbox" id="toggleSound" checked style="width:24px;height:24px;">
+      </div>
+      <div class="setting-row">
+        <label for="contrastSelect">画面コントラスト</label>
+        <select id="contrastSelect">
+          <option value="high">ハイコントラスト（黒背景・白文字）</option>
+          <option value="standard">標準（白背景・黒文字）</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="mode-buttons">
+      <button class="action-btn" id="btnStartExplore">
+        おさわり探索モード<br><span style="font-size:0.85rem;font-weight:normal;">配置を自由に確認</span>
+      </button>
+      <button class="action-btn" id="btnStartMission" style="border-color:var(--accent-green);color:var(--accent-green);">
+        実践ミッションモード<br><span style="font-size:0.85rem;font-weight:normal;">お題に沿って会計</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ゲーム画面（ステップごとに中身を動的生成） -->
+  <section id="screen-pos" class="screen" aria-label="セルフレジ操作画面">
+    <div id="posGrid" class="pos-grid"></div>
+    <div style="display:flex; justify-content:space-between; gap:10px; margin-top:4px;">
+      <button class="action-btn" id="btnRepeatHint" style="flex:1; font-size:1rem; padding:10px;">🔊 案内をもう一度聞く</button>
+      <button class="action-btn" id="btnBackToTitle" style="font-size:1rem; padding:10px; border-color:var(--accent-red); color:var(--accent-red);">最初に戻る</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  // === 状態管理 ===
+  const state = {
+    mode: 'explore', // 'explore' | 'mission'
+    step: 0,         // 0:スキャン, 1:レジ袋, 2:ポイントカード, 3:支払方法, 4:完了
+    scannedCount: 0,
+    totalPrice: 0,
+    targetBag: false,
+    targetPoint: false,
+    targetPayment: '交通系IC',
+    mistakes: 0,
+    speechEnabled: true,
+    speechRate: 1.1,
+    soundEnabled: true,
+    audioCtx: null,
+    lastHoveredId: null
+  };
+
+  // === DOM要素 ===
+  const announceBar = document.getElementById('announceBar');
+  const headerStatus = document.getElementById('headerStatus');
+  const screenStart = document.getElementById('screen-start');
+  const screenPos = document.getElementById('screen-pos');
+  const posGrid = document.getElementById('posGrid');
+
+  const toggleSpeech = document.getElementById('toggleSpeech');
+  const speechRate = document.getElementById('speechRate');
+  const rateVal = document.getElementById('rateVal');
+  const toggleSound = document.getElementById('toggleSound');
+  const contrastSelect = document.getElementById('contrastSelect');
+
+  // === 設定リスナー ===
+  toggleSpeech.addEventListener('change', (e) => state.speechEnabled = e.target.checked);
+  speechRate.addEventListener('input', (e) => {
+    state.speechRate = parseFloat(e.target.value);
+    rateVal.textContent = state.speechRate.toFixed(1);
+  });
+  toggleSound.addEventListener('change', (e) => state.soundEnabled = e.target.checked);
+  contrastSelect.addEventListener('change', (e) => {
+    if (e.target.value === 'standard') {
+      document.body.classList.add('standard-contrast');
+    } else {
+      document.body.classList.remove('standard-contrast');
+    }
+  });
+
+  // === Web Audio API 効果音 ===
+  function ensureAudio() {
+    if (!state.audioCtx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      state.audioCtx = new AudioCtx();
+    }
+    if (state.audioCtx.state === 'suspended') {
+      state.audioCtx.resume();
+    }
+  }
+
+  function playTone(type) {
+    if (!state.soundEnabled) return;
+    ensureAudio();
+    const ctx = state.audioCtx;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+
+    if (type === 'tick') {
+      // ボタン境界音（軽いクリック）
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.start(now);
+      osc.stop(now + 0.04);
+    } else if (type === 'scan') {
+      // バーコードスキャン音（ピッ！）
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(1400, now);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.start(now);
+      osc.stop(now + 0.12);
+    } else if (type === 'ok') {
+      // 決定音（ピロン）
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(660, now);
+      osc.frequency.setValueAtTime(880, now + 0.08);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+      osc.start(now);
+      osc.stop(now + 0.25);
+    } else if (type === 'err') {
+      // エラー音（ブッ）
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(180, now);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.start(now);
+      osc.stop(now + 0.22);
+    } else if (type === 'complete') {
+      // 決済完了音（ファンファーレ風）
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.12);
+      osc.frequency.setValueAtTime(783.99, now + 0.24);
+      osc.frequency.setValueAtTime(1046.50, now + 0.36);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+      osc.start(now);
+      osc.stop(now + 0.65);
+    }
+  }
+
+  // === Web Speech API 読み上げ ===
+  function speak(text, updateBar = true) {
+    if (updateBar) {
+      announceBar.textContent = text;
+    }
+    if (!state.speechEnabled || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'ja-JP';
+    utter.rate = state.speechRate;
+    window.speechSynthesis.speak(utter);
+  }
+
+  // === ゲーム開始 ===
+  function startGame(mode) {
+    ensureAudio();
+    state.mode = mode;
+    state.step = 0;
+    state.scannedCount = 0;
+    state.totalPrice = 0;
+    state.mistakes = 0;
+
+    if (mode === 'mission') {
+      state.targetBag = false;
+      state.targetPoint = false;
+      state.targetPayment = '交通系IC';
+    }
+
+    screenStart.classList.remove('active');
+    screenPos.classList.add('active');
+    renderStep();
+  }
+
+  document.getElementById('btnStartExplore').addEventListener('click', () => startGame('explore'));
+  document.getElementById('btnStartMission').addEventListener('click', () => startGame('mission'));
+  document.getElementById('btnBackToTitle').addEventListener('click', () => {
+    window.speechSynthesis.cancel();
+    screenPos.classList.remove('active');
+    screenStart.classList.add('active');
+    headerStatus.textContent = '設定画面';
+    announceBar.textContent = '設定を選んで「探索モード」または「実践モード」を開始してください。';
+  });
+  document.getElementById('btnRepeatHint').addEventListener('click', () => {
+    speak(getStepPrompt(), true);
+  });
+
+  // === ステップごとの案内文 ===
+  function getStepPrompt() {
+    const modePrefix = state.mode === 'mission' ? '【お題：レジ袋なし、ポイントカードなし、交通系ICで支払い】 ' : '';
+    switch (state.step) {
+      case 0:
+        return `${modePrefix}ステップ1：商品をスキャンします。現在の合計は${state.scannedCount}点、${state.totalPrice}円です。スキャンが終わったら右下の「お会計へ進む」を押してください。`;
+      case 1:
+        return `${modePrefix}ステップ2：レジ袋は必要ですか？左が「はい（3円）」、右が「いいえ（不要）」です。`;
+      case 2:
+        return `${modePrefix}ステップ3：ポイントカードはお持ちですか？左が「はい」、右が「いいえ」です。`;
+      case 3:
+        return `${modePrefix}ステップ4：お支払い方法を選んでください。合計金額は${state.totalPrice}円です。`;
+      case 4:
+        return `お会計が完了しました！レシートをお取りください。${state.mode === 'mission' ? `ミス回数：${state.mistakes}回。` : ''}お疲れさまでした。`;
+      default:
+        return '';
+    }
+  }
+
+  // === ボタン生成ヘルパー ===
+  function createPosButton({ id, posLabel, title, sub, className = '', onClick }) {
+    const btn = document.createElement('button');
+    btn.className = `pos-btn ${className}`;
+    btn.dataset.id = id;
+    btn.setAttribute('aria-label', `${posLabel}、${title}${sub ? '、' + sub : ''}`);
+    btn.innerHTML = `
+      <span class="pos-tag">${posLabel}</span>
+      <span>${title}</span>
+      ${sub ? `<span class="sub-text">${sub}</span>` : ''}
+    `;
+
+    const announceHover = () => {
+      if (state.lastHoveredId === id) return;
+      state.lastHoveredId = id;
+      playTone('tick');
+      speak(`${posLabel}、${title}`, false);
+    };
+
+    btn.addEventListener('pointerenter', announceHover);
+    btn.addEventListener('focus', announceHover);
+    btn.addEventListener('click', () => {
+      onClick();
+    });
+
+    return btn;
+  }
+
+  // タッチ移動（おさわり探索）対応
+  posGrid.addEventListener('touchmove', (e) => {
+    const touch = e.touches[0];
+    const el = document.elementFromPoint(touch.clientX, touch.clientY);
+    if (!el) return;
+    const btn = el.closest('.pos-btn');
+    if (btn && btn.dataset.id !== state.lastHoveredId) {
+      document.querySelectorAll('.pos-btn').forEach(b => b.classList.remove('hovered'));
+      btn.classList.add('hovered');
+      btn.dispatchEvent(new Event('pointerenter'));
+    }
+  }, { passive: true });
+
+  // === 画面描画 ===
+  function renderStep() {
+    state.lastHoveredId = null;
+    posGrid.innerHTML = '';
+    posGrid.className = 'pos-grid';
+    headerStatus.textContent = `${state.mode === 'mission' ? '実践' : '探索'} | ステップ ${Math.min(state.step + 1, 5)} / 5`;
+
+    const prompt = getStepPrompt();
+    speak(prompt, true);
+
+    if (state.step === 0) {
+      // ステップ1：商品スキャン
+      posGrid.appendChild(createPosButton({
+        id: 'scan-onigiri',
+        posLabel: '左上',
+        title: 'おにぎりをスキャン',
+        sub: '150円',
+        onClick: () => {
+          state.scannedCount++;
+          state.totalPrice += 150;
+          playTone('scan');
+          speak(`ピッ。おにぎり150円を登録しました。合計${state.scannedCount}点、${state.totalPrice}円です。`);
+        }
+      }));
+      posGrid.appendChild(createPosButton({
+        id: 'scan-tea',
+        posLabel: '右上',
+        title: 'お茶をスキャン',
+        sub: '130円',
+        onClick: () => {
+          state.scannedCount++;
+          state.totalPrice += 130;
+          playTone('scan');
+          speak(`ピッ。お茶130円を登録しました。合計${state.scannedCount}点、${state.totalPrice}円です。`);
+        }
+      }));
+      posGrid.appendChild(createPosButton({
+        id: 'scan-cancel',
+        posLabel: '左下',
+        title: '取り消し',
+        sub: 'スキャンをリセット',
+        className: 'danger',
+        onClick: () => {
+          state.scannedCount = 0;
+          state.totalPrice = 0;
+          playTone('err');
+          speak('登録した商品を取り消しました。');
+        }
+      }));
+      posGrid.appendChild(createPosButton({
+        id: 'go-checkout',
+        posLabel: '右下',
+        title: 'お会計へ進む',
+        sub: '次へ',
+        className: 'primary',
+        onClick: () => {
+          if (state.scannedCount === 0) {
+            playTone('err');
+            speak('まだ商品がスキャンされていません。上にある商品ボタンを押してください。');
+            return;
+          }
+          playTone('ok');
+          state.step = 1;
+          renderStep();
+        }
+      }));
+    } else if (state.step === 1) {
+      // ステップ2：レジ袋
+      posGrid.appendChild(createPosButton({
+        id: 'bag-yes',
+        posLabel: '左',
+        title: 'レジ袋：はい',
+        sub: '3円追加',
+        onClick: () => {
+          if (state.mode === 'mission' && !state.targetBag) {
+            state.mistakes++;
+            playTone('err');
+            speak('お題は「レジ袋なし」です。右の「いいえ」を押してください。');
+            return;
+          }
+          state.totalPrice += 3;
+          playTone('ok');
+          state.step = 2;
+          renderStep();
+        }
+      }));
+      posGrid.appendChild(createPosButton({
+        id: 'bag-no',
+        posLabel: '右',
+        title: 'レジ袋：いいえ',
+        sub: '不要（0円）',
+        className: 'primary',
+        onClick: () => {
+          playTone('ok');
+          state.step = 2;
+          renderStep();
+        }
+      }));
+    } else if (state.step === 2) {
+      // ステップ3：ポイントカード
+      posGrid.appendChild(createPosButton({
+        id: 'point-yes',
+        posLabel: '左',
+        title: 'ポイントカード：はい',
+        sub: 'スキャンする',
+        onClick: () => {
+          if (state.mode === 'mission' && !state.targetPoint) {
+            state.mistakes++;
+            playTone('err');
+            speak('お題は「ポイントカードなし」です。右の「いいえ」を押してください。');
+            return;
+          }
+          playTone('ok');
+          state.step = 3;
+          renderStep();
+        }
+      }));
+      posGrid.appendChild(createPosButton({
+        id: 'point-no',
+        posLabel: '右',
+        title: 'ポイントカード：いいえ',
+        sub: '持っていない',
+        className: 'primary',
+        onClick: () => {
+          playTone('ok');
+          state.step = 3;
+          renderStep();
+        }
+      }));
+    } else if (state.step === 3) {
+      // ステップ4：支払い方法
+      posGrid.className = 'pos-grid three-col';
+      const methods = [
+        { id: 'pay-cash', posLabel: '左上', title: '現金', sub: '紙幣・硬貨' },
+        { id: 'pay-card', posLabel: '上中央', title: 'クレジット', sub: 'IC・タッチ' },
+        { id: 'pay-ic', posLabel: '右上', title: '交通系IC', sub: 'Suica・ICOCA等' },
+        { id: 'pay-qr', posLabel: '左下', title: 'QRコード', sub: 'スマホ決済' },
+        { id: 'pay-emoney', posLabel: '下中央', title: '電子マネー', sub: 'WAON・nanaco等' },
+        { id: 'pay-back', posLabel: '右下', title: '戻る', sub: '前の画面へ', className: 'danger' }
+      ];
+
+      methods.forEach(m => {
+        posGrid.appendChild(createPosButton({
+          ...m,
+          onClick: () => {
+            if (m.id === 'pay-back') {
+              playTone('tick');
+              state.step = 2;
+              renderStep();
+              return;
+            }
+            if (state.mode === 'mission' && m.title !== state.targetPayment) {
+              state.mistakes++;
+              playTone('err');
+              speak(`お題は「${state.targetPayment}」で支払いです。右上の「交通系IC」を押してください。`);
+              return;
+            }
+            playTone('complete');
+            state.step = 4;
+            renderStep();
+          }
+        }));
+      });
+    } else if (state.step === 4) {
+      // ステップ5：完了
+      posGrid.appendChild(createPosButton({
+        id: 'done-retry',
+        posLabel: '上',
+        title: 'もう一度練習する',
+        sub: state.mode === 'mission' ? `ミス回数：${state.mistakes}回` : '最初からやり直す',
+        className: 'primary full-width',
+        onClick: () => startGame(state.mode)
+      }));
+      posGrid.appendChild(createPosButton({
+        id: 'done-title',
+        posLabel: '下',
+        title: '設定・モード選択へ戻る',
+        sub: '',
+        className: 'full-width',
+        onClick: () => {
+          document.getElementById('btnBackToTitle').click();
+        }
+      }));
+    }
+  }
+})();
+</script>
+</body>
+</html>
